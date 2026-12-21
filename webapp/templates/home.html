@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Watchlist · NFL Stats{% endblock %}
+
+{% block content %}
+{% if games %}
+<section aria-labelledby="week-title">
+    <h1 class="page-title" id="week-title">Week {{ week }}</h1>
+    <p class="page-sub">{{ games | length }} games, {{ season }} regular season.</p>
+    {% include "scoreboard/cards.html" %}
+</section>
+{% endif %}
+
+<section{% if games %} class="page-section"{% endif %} aria-labelledby="watchlist-title">
+{% if games %}<h2 class="mb-1" id="watchlist-title">My watchlist</h2>{% else %}<h1 class="page-title" id="watchlist-title">My watchlist</h1>{% endif %}
+<p class="page-sub">{% if season %}Regular-season totals for {{ season }}.{% else %}No stats imported yet.{% endif %}</p>
+
+{% set empty %}You aren't following anyone yet. <a href="{{ url_for('stats.player_list') }}">Browse players</a> and follow a few.{% endset %}
+{% include "stats/_player_table.html" %}
+</section>
+{% endblock %}

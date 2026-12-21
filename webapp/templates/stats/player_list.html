@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title or "Players" }} · NFL Stats{% endblock %}
+
+{% block content %}
+<h1 class="page-title">{{ title or "Players" }}</h1>
+<p class="page-sub">Regular-season totals for QBs, RBs, WRs and TEs.</p>
+
+{% if seasons %}
+<div class="filter-bar">
+<div class="filter-group">
+<span class="filter-label" id="season-label">Season</span>
+<nav class="seasons" aria-labelledby="season-label">
+    {% for s in seasons %}
+    <a href="{{ url_for('stats.player_list', season=s, position=selected_position, sort=request.args.get('sort'), dir=request.args.get('dir')) }}"
+       class="btn btn-sm {% if s == selected_season %}btn-primary{% else %}btn-outline-primary{% endif %}"
+       {% if s == selected_season %}aria-current="page"{% endif %}>{{ s }}</a>
+    {% endfor %}
+</nav>
+</div>
+<div class="filter-group">
+<span class="filter-label" id="position-label">Position</span>
+<nav class="seasons" aria-labelledby="position-label">
+    <a href="{{ url_for('stats.player_list', season=selected_season, sort=request.args.get('sort'), dir=request.args.get('dir')) }}"
+       class="btn btn-sm {% if not selected_position %}btn-primary{% else %}btn-outline-primary{% endif %}"
+       {% if not selected_position %}aria-current="page"{% endif %}>All positions</a>
+    {% for p in positions %}
+    <a href="{{ url_for('stats.player_list', season=selected_season, position=p, sort=request.args.get('sort'), dir=request.args.get('dir')) }}"
+       class="btn btn-sm {% if p == selected_position %}btn-primary{% else %}btn-outline-primary{% endif %}"
+       {% if p == selected_position %}aria-current="page"{% endif %}>{{ p }}</a>
+    {% endfor %}
+</nav>
+</div>
+<div class="filter-group filter-search">
+    <label class="filter-label" for="player-search">Find a player</label>
+    <input type="search" id="player-search" class="form-control form-control-sm" placeholder="Name" autocomplete="off">
+</div>
+</div>
+<script>
+    // Switching season or position replaces the history entry, so Back leaves the Players page.
+    document.querySelectorAll(".seasons").forEach(nav => nav.addEventListener("click", e => {
+        const link = e.target.closest("a");
+        if (!link || e.button !==0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        location.replace(link.href);
+    }));
+</script>
+{% endif %}
+
+{% set empty = "No players yet. Run update_stats.py to import a season." %}
+{% include "stats/_player_table.html" %}
+<p id="no-match" class="empty-note" hidden>No players match that name on this page. Try another season or position.</p>
+<script>
+    // Show only rows whose player name contains the search text.
+    const search = document.getElementById("player-search");
+    if (search) search.addEventListener("input", () => {
+        const q = search.value.trim().toLowerCase();
+        let shown = 0;
+        document.querySelectorAll(".stats tbody tr").forEach(tr => {
+            const link = tr.querySelector(".player");
+            if (!link) return;
+            tr.hidden = !link.textContent.toLowerCase().includes(q);
+            if (!tr.hidden) shown++;
+        });
+        document.getElementById("no-match").hidden = shown > 0;
+    });
+</script>
+{% endblock %}

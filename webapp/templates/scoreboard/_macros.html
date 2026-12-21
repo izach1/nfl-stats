@@ -1,0 +1,5 @@
+{% macro logo(t, size=32) -%}
+{% if t and t.logo %}<img class="sb-logo" src="{{ t.logo }}" alt="" width="{{ size }}" height="{{ size }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">{% endif %}
+{%- endmacro %}
+{% macro team_name(teams, abbr) -%}{{ teams[abbr].name if abbr in teams else abbr }}{%- endmacro %}
+{% macro day_label(day) -%}{% if day %}{{ day.strftime('%A, %b') }} {{ day.day }}{% else %}Date to be set{% endif %}{%- endmacro %}

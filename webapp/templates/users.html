@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Users · NFL Stats{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Users</h1>
+<p class="page-sub">{{ users | length }} account{{ '' if users | length == 1 else 's' }}.</p>
+
+<div class="stats-wrap">
+<table class="table stats">
+    <thead>
+        <tr><th class="num">ID</th><th>Username</th><th>Email</th><th>Birthday</th><th></th></tr>
+    </thead>
+    <tbody>
+        {% for user in users %}
+        <tr>
+            <td class="num">{{ user.id }}</td>
+            <td>{{ user.username }}</td>
+            <td>{{ user.email }}</td>
+            <td>{{ user.birthday.strftime('%m/%d/%Y') if user.birthday else '' }}</td>
+            <td class="num"><a href="{{ url_for('main.view_user', user_id=user.id) }}" class="btn btn-outline-primary btn-sm">Edit</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">No users yet.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

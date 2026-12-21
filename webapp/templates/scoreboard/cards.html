@@ -1,0 +1,26 @@
+{% from "scoreboard/_macros.html" import logo, team_name, day_label %}
+{% for day, items in games | groupby('gameday') %}
+<h3 class="sub-title sb-day">{{ day_label(day) }}</h3>
+<ul class="sb-minis">
+    {% for g in items %}
+    <li class="sb-mini">
+        <div class="sb-mini-teams">
+            {% for side in ['away', 'home'] %}
+            {% set abbr = g[side ~ '_team'] %}{% set score = g[side ~ '_score'] %}
+            {% set other = g[('home' if side == 'away' else 'away') ~ '_score'] %}
+            <div class="sb-mini-team{% if g.final and score < other %} lost{% endif %}">
+                {{ logo(teams.get(abbr), 24) }}
+                <span class="sb-mini-name">{% if side == 'home' %}<span class="sb-at">@</span>{% endif %}<span class="sb-full">{{ team_name(teams, abbr) }}</span><span class="sb-short">{{ abbr }}</span></span>
+                {% if g.final %}<span class="sb-score">{{ score }}</span>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        <div class="sb-mini-meta">
+            <span class="sb-mini-time">{% if g.final %}Final{% else %}{{ g.kickoff }}{% endif %}</span>
+            {% if g.line_label and not g.final %}<span class="sb-line">{{ g.line_label }}</span>{% endif %}
+            {% if g.prime_time %}<span class="badge badge-prime">{{ g.weekday[:3] }} night</span>{% elif g.setting %}<span class="sb-mini-setting">{{ g.setting }}</span>{% endif %}
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% endfor %}

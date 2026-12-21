@@ -1,0 +1,295 @@
+/* NFL Stats: broadcast-graphics look. Square corners, one angled cut per panel. */
+:root {
+    --turf: #1F4D3A;
+    --turf-dark: #163828;
+    --night: #13241B;        /* table headers, player banner */
+    --chalk: #E4EAE1;        /* page background */
+    --panel: #FFFFFF;
+    --stripe: #F3F6F1;       /* alternate table rows */
+    --ink: #18201B;
+    --muted: #4E5B54;
+    --pylon: #F26B1D;
+    --line: #D3DBD0;
+    --cut: 16px;             /* size of the angled top-right corner */
+
+    --bs-body-bg: var(--chalk);
+    --bs-body-color: var(--ink);
+    --bs-body-font-family: "Barlow", system-ui, sans-serif;
+    --bs-link-color-rgb: 31, 77, 58;
+    --bs-link-hover-color-rgb: 22, 56, 40;
+    --bs-border-radius: 0;
+    --bs-border-radius-sm: 0;
+    --bs-border-radius-lg: 0;
+}
+
+body { font-size: 1.0625rem; line-height: 1.5; accent-color: var(--turf); caret-color: var(--pylon); }
+::selection { background: var(--pylon); color: var(--night); }
+a { text-underline-offset: .18em; }
+
+h1, h2, .brand {
+    font-family: "Barlow Condensed", "Barlow", sans-serif;
+    font-weight: 700;
+    letter-spacing: .01em;
+    line-height: 1.05;
+}
+
+/* Panels: square corners with the top-right corner cut at an angle */
+.stats-wrap, .form-card, .player-hero, .next-game, .bars-chart {
+    clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+}
+
+/* Header band: turf with faint yard lines and an orange pylon stripe */
+.site-header {
+    background:
+        repeating-linear-gradient(90deg, transparent 0 79px, rgba(255,255,255,.07) 79px 81px),
+        var(--turf);
+    border-bottom: 4px solid var(--pylon);
+    color: #fff;
+}
+.site-header .brand { font-size: 1.75rem; color: #fff; text-decoration: none; }
+.site-nav a {
+    color: rgba(255,255,255,.82);
+    text-decoration: none;
+    padding: .25rem 0;
+    border-bottom: 3px solid transparent;
+}
+.site-nav a:hover { color: #fff; }
+.site-nav a[aria-current="page"] { color: #fff; border-bottom-color: var(--pylon); }
+
+.page-title { font-size: 3rem; margin: 2rem 0 .25rem; }
+@media (max-width: 575.98px) { .page-title { font-size: 2.25rem; } }
+.page-sub { color: var(--muted); margin-bottom: 1.5rem; }
+
+/* Section headings get a slanted orange tab, like a broadcast lower third */
+main h2::before {
+    content: "";
+    display: inline-block;
+    width: .45em; height: .8em;
+    margin-right: .4em;
+    background: var(--pylon);
+    transform: skewX(-18deg);
+}
+
+/* Buttons */
+.btn { font-weight: 600; }
+.btn-primary {
+    --bs-btn-bg: var(--turf); --bs-btn-border-color: var(--turf);
+    --bs-btn-hover-bg: var(--turf-dark); --bs-btn-hover-border-color: var(--turf-dark);
+    --bs-btn-active-bg: var(--night); --bs-btn-active-border-color: var(--night);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--turf); --bs-btn-bg: var(--panel); --bs-btn-border-color: var(--line);
+    --bs-btn-hover-bg: var(--turf); --bs-btn-hover-border-color: var(--turf);
+    --bs-btn-active-bg: var(--turf); --bs-btn-active-border-color: var(--turf);
+}
+
+:focus-visible, .btn:focus-visible, .form-control:focus {
+    outline: 3px solid var(--pylon);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+.stats-wrap :focus-visible { outline-offset: -3px; }   /* keep it inside the cut corner */
+.form-control { background-color: var(--panel); }
+.form-control:focus { border-color: var(--pylon); }
+
+/* Flash messages: tinted panel with a full border, instead of Bootstrap's pastel boxes */
+.alert { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+.alert-success { background: #E6F0E9; border-color: var(--turf); }
+.alert-danger { background: #FBE9E7; border-color: #B42318; }
+
+/* Stat tables */
+.stats-wrap { background: var(--panel); overflow-x: auto; }
+.stats { margin: 0; font-variant-numeric: tabular-nums; --bs-table-bg: transparent; }
+.stats thead tr { background: var(--night); }
+.stats thead th {
+    background: transparent; color: #D5E0D8;
+    font-weight: 600; font-size: .875rem;
+    border-bottom: 3px solid var(--pylon); white-space: nowrap;
+}
+.stats th .sort { color: inherit; text-decoration: none; }
+.stats th .sort:hover { color: #fff; text-decoration: underline; }
+.stats th[aria-sort] .sort { color: #fff; }
+.stats th[aria-sort="descending"] .sort::after { content: " ↓"; }
+.stats th[aria-sort="ascending"] .sort::after { content: " ↑"; }
+.stats td, .stats th { padding: .65rem .9rem; vertical-align: middle; }
+@media (max-width: 575.98px) { .stats td, .stats th { padding: .5rem .6rem; white-space: nowrap; } }   /* rows stay one line; the table scrolls sideways */   /* more columns fit on a phone */
+.stats td { border-color: var(--line); }
+.stats .num { text-align: right; }
+.stats tbody tr:nth-child(even) { background: var(--stripe); }
+.stats tbody tr:hover { background: #FDEBDD; }
+.stats tfoot td { border-top: 2px solid var(--ink); font-weight: 700; background: var(--stripe); }
+.stats .player { font-weight: 600; text-decoration: none; }
+.stats tbody td:first-child, .stats tfoot td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+.stats thead th:first-child { position: sticky; left: 0; z-index: 2; background: var(--night); }
+.stats tbody tr:nth-child(even) td:first-child, .stats tfoot td:first-child { background: var(--stripe); }
+.stats tbody tr:hover td:first-child { background: #FDEBDD; }
+.stats .player:hover { text-decoration: underline; }
+.badge { font-weight: 600; }
+.badge-traded { background: var(--pylon); color: var(--night); }
+.badge-prime { background: var(--night); color: #fff; }
+.empty { color: var(--muted); padding: 2rem .9rem !important; }
+
+/* Season and position pickers */
+.seasons { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 2rem; margin-bottom: 1.25rem; }
+.filter-group { display: flex; flex-direction: column; gap: .35rem; }
+.filter-group .seasons { margin: 0; }
+.filter-label { font-size: .875rem; font-weight: 600; color: var(--muted); }
+.filter-search { margin-left: auto; width: 16rem; }
+@media (max-width: 767.98px) { .filter-search { margin-left: 0; width: 100%; } }
+.empty-note { color: var(--muted); padding: 1.5rem 0; }
+
+/* Auth / form pages */
+.form-card {
+    max-width: 26rem; margin: 3rem auto; padding: 2rem;
+    background: var(--panel);
+}
+.form-card .page-title { margin-top: 0; }
+.form-label { font-weight: 600; }
+
+/* Small grey line under a cell value */
+.defense-rank, .cell-note { color: var(--muted); font-size: .875rem; }
+
+/* Columns behind the "More details" switch */
+.extra { display: none; }
+.show-extra .extra { display: table-cell; }
+.form-switch .form-check-input:checked { background-color: var(--turf); border-color: var(--turf); }
+
+/* Player banner: dark broadcast card with a slab in the team's color behind the photo */
+.player-hero {
+    position: relative;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem;
+    margin-top: 2rem; padding: 1.5rem 1.75rem;
+    background: var(--night); color: #fff;
+    --team: var(--turf);   /* set style="--team: ..." once team colors are imported */
+}
+.player-hero::before {
+    content: "";
+    position: absolute; inset: 0 auto 0 0; width: 190px;
+    background: var(--team);
+    clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%);
+}
+.player-hero > * { position: relative; }   /* sit above the slab */
+@media (max-width: 575.98px) {
+    .player-hero::before { display: none; }   /* on phones the name wraps under the photo, so drop the slab */
+}
+.player-hero .page-title { margin: 0 0 .35rem; color: #fff; }
+.player-hero .page-sub { color: #D5E0D8; }
+.headshot { width: 112px; height: 112px; object-fit: cover; object-position: top; }
+.player-hero .logo { background: #fff; padding: 2px; }
+.player-hero .btn-primary { --bs-btn-bg: var(--pylon); --bs-btn-border-color: var(--pylon); --bs-btn-color: var(--night);
+    --bs-btn-hover-bg: #fff; --bs-btn-hover-border-color: #fff; --bs-btn-hover-color: var(--night); }
+.player-hero .btn-outline-primary { --bs-btn-bg: transparent; --bs-btn-color: #fff; --bs-btn-border-color: rgba(255,255,255,.5);
+    --bs-btn-hover-bg: #fff; --bs-btn-hover-color: var(--night); --bs-btn-hover-border-color: #fff; }
+.logo { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.35em; }
+
+/* Next game card */
+.next-game {
+    margin-top: 1rem; padding: 1.25rem 1.5rem;
+    background: #FFF1E7;   /* pylon tint marks the card as "up next" */
+}
+.next-game h2 { font-family: inherit; font-size: 1rem; font-weight: 600; color: var(--muted); margin: 0 0 .25rem; }
+.next-game h2::before { display: none; }
+.next-matchup { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 2rem; line-height: 1.2; margin: 0; }
+.next-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin: 1rem 0 0; }
+.next-facts > div { border-top: 2px solid var(--line); padding-top: .5rem; }
+.next-facts dt { font-weight: 600; font-size: .875rem; color: var(--muted); }
+.next-facts dd { margin: 0; font-weight: 600; }
+
+/* Yards-per-game bar chart */
+.bars-chart { margin: 0 0 1rem; padding: .75rem 1rem; background: var(--panel); }
+.bars-chart figcaption { font-weight: 600; font-size: .875rem; color: var(--muted); margin-bottom: .5rem; }
+.bars { display: flex; align-items: stretch; gap: 4px; height: 150px; }
+.bar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 2px solid var(--ink); }
+.bar { width: 100%; max-width: 32px; min-height: 2px; background: var(--team); }
+.bar-value, .bar-week { font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar-week { margin-top: .25rem; }
+
+
+/* Player page sections: generous space between sections, tight inside them */
+.page-section { margin-top: 3rem; }
+.sub-title { font-family: "Barlow Condensed", "Barlow", sans-serif; font-weight: 700; font-size: 1.35rem; margin: 2rem 0 .75rem; }
+.stats tbody tr.next-row td { background: #FFF1E7; font-weight: 600; }   /* beats the pinned first-column background */
+.next-tag { display: inline-block; margin-left: .5rem; padding: 0 .35rem; font-size: .75rem; font-weight: 700; background: var(--pylon); color: var(--night); }
+
+/* Player banner: the name at full display size, then a broadcast stat line */
+.player-hero { padding: 2rem 2.25rem 1.75rem; }
+.player-hero > form { margin-left: auto; align-self: flex-start; }   /* Follow sits top right whether or not there's a photo */
+.player-hero .page-title { font-size: 4rem; }
+.hero-stats {
+    flex-basis: 100%; margin: 0;
+    display: grid; grid-template-columns: repeat(5, auto); justify-content: start; gap: .25rem 2.5rem;
+    font-variant-numeric: tabular-nums;
+}
+.hero-stats > div { border-top: 2px solid rgba(255,255,255,.2); padding-top: .5rem; }
+.hero-stats dt { font-size: .875rem; font-weight: 600; color: #D5E0D8; }
+.hero-stats dd { margin: 0; font-family: "Barlow Condensed", "Barlow", sans-serif; font-weight: 700; font-size: 2.25rem; line-height: 1.1; }
+.hero-stats .lead-stat { border-top-color: var(--pylon); }
+.hero-stats .lead-stat dd { color: var(--pylon); font-size: 3rem; }
+.hero-stats > div { align-self: end; }
+@media (max-width: 575.98px) {
+    .player-hero { padding: 1.5rem 1.25rem; }
+    .player-hero .page-title { font-size: 2.75rem; }
+    .hero-stats { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: .75rem 1rem; }
+    .hero-stats dd { font-size: 1.75rem; }
+    .hero-stats .lead-stat { grid-column: 1 / -1; order: -1; }   /* the headline number leads on a phone */
+}
+
+/* Long names break between words evenly ("Amon-Ra / St. Brown") */
+.page-title { text-wrap: balance; }
+/* Switch: keep Bootstrap's blue focus knob and glow out of the palette */
+.form-switch .form-check-input:focus {
+    border-color: var(--turf); box-shadow: none;   /* the orange :focus-visible outline marks focus */
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%231F4D3A'/%3e%3c/svg%3e");
+}
+.form-switch .form-check-input:checked { --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e"); }
+
+@media (max-width: 575.98px) {
+    /* Phones: photo and name side by side, then Follow, then the stat line */
+    .player-hero { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1rem; }
+    .player-hero .headshot { width: 72px; height: 72px; }
+    .player-hero .hero-name { grid-column-end: -1; min-width: 0; }
+    .player-hero > form { grid-column: 1 / -1; margin-left: 0; }
+    .hero-stats { grid-column: 1 / -1; }
+}
+
+/* The team-color slab only backs the photo: it stops before the name and above the stat line,
+   so white text never sits on a light team color like gold or silver */
+.player-hero::before { display: none; }
+.player-hero:has(.headshot)::before { display: block; width: 160px; bottom: auto; height: calc(2rem + 112px + 1.5rem); }
+@media (max-width: 575.98px) { .player-hero:has(.headshot)::before { display: none; } }
+
+/* ---------- Home: week scoreboard (compact matchup cards) ---------- */
+.sb-logo { object-fit: contain; flex: none; }
+.sb-score { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sb-short { display: none; }
+.sb-day { margin: 1.25rem 0 .5rem; }
+.sb-minis { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .5rem; }
+.sb-mini { display: grid; grid-template-columns: minmax(0, 1fr) auto; background: var(--panel);
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+.sb-mini-teams { padding: .4rem .7rem; }
+.sb-mini-team { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .5rem; height: 1.9rem; }
+.sb-mini-name { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 1.1rem; line-height: 1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-at { color: var(--muted); font-weight: 600; margin-right: .2rem; }
+.sb-mini .sb-score { font-size: 1.25rem; }
+.sb-mini .lost .sb-mini-name, .sb-mini .lost .sb-score { opacity: .5; }
+.sb-mini-meta { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: .1rem;
+    padding: .4rem .7rem; background: var(--night); color: #fff; font-size: .8rem; min-width: 5.5rem; }
+.sb-mini-time { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 1rem; }
+.sb-line { font-weight: 700; color: var(--pylon); white-space: nowrap; }
+.sb-mini-setting { color: #D5E0D8; }
+.sb-mini-meta .badge { background: var(--pylon); color: var(--night); }
+@media (max-width: 767.98px) {
+    .sb-full { display: none; }
+    .sb-short { display: inline; }
+}
+@media (max-width: 575.98px) {
+    .sb-minis { grid-template-columns: 1fr 1fr; }
+    .sb-mini { grid-template-columns: 1fr; }
+    .sb-mini-teams { padding: .35rem .55rem; }
+    .sb-mini-meta { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .1rem .5rem;
+        padding: .3rem .55rem; min-width: 0; }
+    .sb-mini-setting { display: none; }
+}

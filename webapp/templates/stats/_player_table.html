@@ -1,0 +1,50 @@
+{# Season summary table. Expects `rows` (from queries.player_summary) and `empty` (message).
+   ?sort=<column> in the address sorts it: names A-Z, numbers highest first. #}
+{% set numeric = ['passing_yards', 'rushing_yards', 'receiving_yards', 'touchdowns'] %}
+{% set sort = request.args.get('sort') %}
+{% set dir = request.args.get('dir') %}
+{# No direction in the address: numbers default to highest first, text to A-Z #}
+{% set desc = (dir == 'desc') if dir in ['asc', 'desc'] else sort in numeric %}
+{% if sort in ['name', 'position', 'teams'] + numeric %}
+    {% set rows = rows | sort(attribute=sort, reverse=desc) %}
+{% endif %}
+
+{% macro th(key, label) %}
+{% set is_num = key in numeric %}
+{# Clicking the sorted column flips it; clicking a new column uses its usual direction #}
+{% set next_dir = ('asc' if desc else 'desc') if key == sort else ('desc' if is_num else 'asc') %}
+<th{% if is_num %} class="num"{% endif %}{% if key == sort %} aria-sort="{{ 'descending' if desc else 'ascending' }}"{% endif %}>
+    <a class="sort" href="{{ url_for(request.endpoint, **dict(request.args, sort=key, dir=next_dir)) }}">{{ label }}</a>
+</th>
+{% endmacro %}
+{# Only show a Season column when the rows span more than one season #}
+{% set show_season = (rows | map(attribute='season') | unique | list | length) > 1 %}
+<div class="stats-wrap">
+<table class="table stats">
+    <thead>
+        <tr>
+            {{ th('name', 'Player') }}{{ th('position', 'Pos') }}{{ th('teams', 'Team') }}{% if show_season %}<th class="num">Season</th>{% endif %}
+            {{ th('passing_yards', 'Pass yds') }}{{ th('rushing_yards', 'Rush yds') }}{{ th('receiving_yards', 'Rec yds') }}{{ th('touchdowns', 'TD') }}
+        </tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}
+        <tr>
+            <td><a class="player" href="{{ url_for('stats.player_detail', name=row.name) }}">{{ row.name }}</a></td>
+            <td>{{ row.position }}</td>
+            <td>
+                {{ row.teams.replace(',', ' / ') }}
+                {% if ',' in row.teams %}<span class="badge badge-traded ms-1">Traded</span>{% endif %}
+            </td>
+            {% if show_season %}<td class="num">{{ row.season }}</td>{% endif %}
+            <td class="num">{{ row.passing_yards | num }}</td>
+            <td class="num">{{ row.rushing_yards | num }}</td>
+            <td class="num">{{ row.receiving_yards | num }}</td>
+            <td class="num">{{ row.touchdowns | num }}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="{{ 8 if show_season else 7 }}" class="empty">{{ empty }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>

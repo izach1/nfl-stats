@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}{{ name }} · NFL Stats{% endblock %}
+
+{% block content %}
+{% set pos = rows[0].position %}
+<header class="player-hero"{% if team_info and team_info.color %} style="--team: {{ team_info.color }}"{% endif %}>
+    {% if headshot %}
+    {# The name sits right beside it, so the photo needs no alt text; a broken link just removes it #}
+    <img class="headshot" src="{{ headshot.replace('/upload/f_auto,q_auto/', '/upload/f_auto,q_auto,w_224/') }}" alt="" width="112" height="112" referrerpolicy="no-referrer" onerror="this.remove()">
+    {% endif %}
+    <div class="hero-name">
+        <h1 class="page-title">{{ name }}</h1>
+        <p class="page-sub mb-0 hero-team">{{ pos }}{% if team_info %},
+            {% if team_info.logo %}<img class="logo" src="{{ team_info.logo }}" alt="" width="28" height="28" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
+            {{ team_info.name }}{% elif team %}, {{ team }}{% endif %}</p>
+    </div>
+    <form method="POST" action="{{ url_for('stats.unfollow_player' if following else 'stats.follow_player', name=name) }}">
+        <button type="submit" class="btn {{ 'btn-outline-primary' if following else 'btn-primary' }}">
+            {{ 'Unfollow' if following else 'Follow' }}
+        </button>
+    </form>
+    {% if games %}
+    {# Broadcast-style stat line for the season the game log shows #}
+    {% set field = {'QB': 'passing_yards', 'RB': 'rushing_yards'}.get(pos, 'receiving_yards') %}
+    {% set yds = games | sum(attribute=field) %}
+    <dl class="hero-stats">
+        <div><dt>Season</dt><dd>{{ games[0].season }}</dd></div>
+        <div><dt>Games</dt><dd>{{ games | length }}</dd></div>
+        <div class="lead-stat"><dt>{{ {'QB': 'Pass yds', 'RB': 'Rush yds'}.get(pos, 'Rec yds') }}</dt><dd>{{ yds | num }}</dd></div>
+        <div><dt>Per game</dt><dd>{{ '%.1f' % (yds / games | length) }}</dd></div>
+        <div><dt>TD</dt><dd>{{ games | sum(attribute='touchdowns') }}</dd></div>
+    </dl>
+    {% endif %}
+</header>
+
+{% if upcoming %}
+<section class="page-section" aria-labelledby="upcoming-title">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h2 class="m-0" id="upcoming-title">Upcoming games</h2>
+    <div class="form-check form-switch m-0">
+        <input class="form-check-input" type="checkbox" role="switch" id="show-extra">
+        <label class="form-check-label" for="show-extra">More details</label>
+    </div>
+</div>
+<script>
+    // Show or hide the .extra columns, and remember the choice in this browser.
+    const toggle = document.getElementById("show-extra");
+    toggle.checked = localStorage.getItem("showExtra") === "1";
+    document.body.classList.toggle("show-extra", toggle.checked);
+    toggle.addEventListener("change", () => {
+        document.body.classList.toggle("show-extra", toggle.checked);
+        localStorage.setItem("showExtra", toggle.checked ? "1" : "0");
+    });
+</script>
+<div class="stats-wrap">
+<table class="table stats">
+    <thead>
+        <tr><th>Week</th><th>Date</th><th>Opponent</th><th class="extra">Stadium</th><th>Setting</th><th>Betting line</th><th>Their defense vs {{ pos }}s</th><th>Last time vs them</th></tr>
+    </thead>
+    <tbody>
+        {% for s in upcoming %}
+        {% set home = s.home_team == team %}
+        <tr{% if loop.first %} class="next-row"{% endif %}>
+            <td>{{ s.week }}{% if loop.first %}<span class="next-tag">Next</span>{% endif %}</td>
+            <td class="text-nowrap">{% if s.gameday %}{{ s.gameday.strftime('%a %b') }} {{ s.gameday.day }}{% endif %}</td>
+            <td class="text-nowrap">
+                {{ 'vs' if home else '@' }} {{ s.away_team if home else s.home_team }}
+                {% if s.prime_time %}<span class="badge badge-prime ms-1">{{ s.weekday[:3] }} night</span>{% endif %}
+            </td>
+            <td class="extra">{{ s.stadium }}</td>
+            <td class="text-nowrap">{{ s.setting }}</td>
+            <td class="text-nowrap">
+                {%- if s.spread_line is none %}Not set
+                {%- else %}{% set line = s.spread_line if home else -s.spread_line %}
+                {%- if line > 0 %}Favored by {{ '%g' % line }}
+                {%- elif line < 0 %}Underdog by {{ '%g' % -line }}
+                {%- else %}Even{% endif %}{% endif -%}
+            </td>
+            <td>
+                {% set d = defense.get(s.away_team if home else s.home_team) %}
+                {% if d %}
+                {{ d.yards | round | int }} yds, {{ '%.1f' % d.tds }} TD per game
+                <div class="defense-rank">{{ d.rank }}{{ 'th' if 10 < d.rank % 100 < 14 else {1: 'st', 2: 'nd', 3: 'rd'}.get(d.rank % 10, 'th') }} least allowed of {{ d.of }}</div>
+                {% endif %}
+            </td>
+            <td>
+                {% set prev = last_vs.get(s.away_team if home else s.home_team) %}
+                {% if prev %}
+                {% if pos == 'QB' %}{{ prev.passing_yards | num }} pass yds
+                {%- elif pos == 'RB' %}{{ prev.rushing_yards | num }} rush yds
+                {%- else %}{{ prev.receiving_yards | num }} rec yds{% endif %}, {{ prev.touchdowns }} TD
+                <div class="cell-note">Week {{ prev.week }}, {{ prev.season }}{% if prev.result %} ({{ prev.result }}){% endif %}</div>
+                {% else %}None on record{% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+</section>
+{% endif %}
+<section class="page-section" aria-labelledby="stats-title">
+<h2 class="mb-3" id="stats-title">Stats</h2>
+<div class="filter-group mb-3">
+<span class="filter-label" id="season-label">Season</span>
+<nav class="seasons" aria-labelledby="season-label">
+    <a href="{{ url_for('stats.player_detail', name=name) }}"
+       class="btn btn-sm {% if selected_season is none %}btn-primary{% else %}btn-outline-primary{% endif %}"
+       {% if selected_season is none %}aria-current="page"{% endif %}>All seasons</a>
+    {% for s in seasons %}
+    <a href="{{ url_for('stats.player_detail', name=name, season=s) }}"
+       class="btn btn-sm {% if s == selected_season %}btn-primary{% else %}btn-outline-primary{% endif %}"
+       {% if s == selected_season %}aria-current="page"{% endif %}>{{ s }}</a>
+    {% endfor %}
+</nav>
+</div>
+<script>
+    // Switching season replaces the history entry, so Back leaves the player page.
+    document.querySelector(".seasons").addEventListener("click", e => {
+        const link = e.target.closest("a");
+        if (!link || e.button !==0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        location.replace(link.href);
+    })
+</script>
+
+<div class="stats-wrap">
+<table class="table stats">
+    <thead>
+        <tr>
+            <th>Season</th><th>Team</th>
+            <th class="num">Pass yds</th><th class="num">Rush yds</th><th class="num">Rec yds</th><th class="num">TD</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+        <tr>
+            <td>{{ row.season }}</td>
+            <td>{{ row.team }}</td>
+            <td class="num">{{ row.passing_yards | num }}</td>
+            <td class="num">{{ row.rushing_yards | num }}</td>
+            <td class="num">{{ row.receiving_yards | num }}</td>
+            <td class="num">{{ row.touchdowns | num }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+    {% if rows | length > 1 %}
+    <tfoot>
+        <tr>
+            <td colspan="2">Total</td>
+            <td class="num">{{ rows | sum(attribute='passing_yards') | num }}</td>
+            <td class="num">{{ rows | sum(attribute='rushing_yards') | num }}</td>
+            <td class="num">{{ rows | sum(attribute='receiving_yards') | num }}</td>
+            <td class="num">{{ rows | sum(attribute='touchdowns') | num }}</td>
+        </tr>
+    </tfoot>
+    {% endif %}
+</table>
+</div>
+{% if games %}
+<h3 class="sub-title">{{ games[0].season }} game log</h3>
+<div class="stats-wrap">
+<table class="table stats">
+    <thead>
+        <tr>
+            <th>Week</th><th>Opponent</th><th>Result</th><th>Conditions</th>
+            <th class="num">{{ {'QB': 'Comp/Att', 'RB': 'Carries'}.get(pos, 'Rec/Tgt') }}</th>
+            <th class="num">Pass yds</th><th class="num">Rush yds</th><th class="num">Rec yds</th><th class="num">TD</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for g in games %}
+        <tr>
+            <td>{{ g.week }}</td>
+            <td>
+                {{ 'vs' if g.home else '@' }} {{ g.opponent }}
+                {% if g.prime_time %}<span class="badge badge-prime ms-1">{{ g.weekday[:3] }} night</span>{% endif %}
+            </td>
+            <td>{{ g.result }}</td>
+            <td>{{ g.conditions }}</td>
+            <td class="num">
+                {%- if pos == 'QB' %}{{ g.completions }}/{{ g.attempts }}
+                {%- elif pos == 'RB' %}{{ g.carries }}
+                {%- else %}{{ g.receptions }}/{{ g.targets }}{% endif -%}
+            </td>
+            <td class="num">{{ g.passing_yards | num }}</td>
+            <td class="num">{{ g.rushing_yards | num }}</td>
+            <td class="num">{{ g.receiving_yards | num }}</td>
+            <td class="num">{{ g.touchdowns | num }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endif %}
+</section>
+{% endblock %}
